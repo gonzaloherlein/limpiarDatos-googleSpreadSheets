@@ -1,0 +1,97 @@
+function limpiarDatos() {
+  const ss = SpreadsheetApp.getActive();
+  const origen = ss.getSheetByName("Datos");
+  const destino = ss.getSheetByName("Limpio") || ss.insertSheet("Limpio");
+
+  const data = origen.getDataRange().getValues();
+  destino.clear();
+
+  // Copiar encabezados
+  destino.appendRow(data[0]);
+
+  for (let i = 1; i < data.length; i++) {
+    let row = data[i];
+
+    // CONTRATO → quitar números y guiones + abreviar correctamente
+    if (row[1]) {
+      let contratoOriginal = row[1].toString();
+
+      // limpiar números y guiones (pero NO cambiar mayúsculas)
+      let contratoLimpio = contratoOriginal
+        .replace(/\d/g, "")
+        .replace(/-/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      let contratoFinal = contratoLimpio;
+
+      // diccionario de abreviaturas
+      const abreviaturasContrato = {
+      "HOSPITAL ITALIANO (CENTRAL)": "HOS ITAL",
+      "OSPEDYC (OBRA SOCIAL DEL PERSONAL DE ENTIDADES DEPORTIVAS Y CIVILES)": "OSPEDYC",
+      "HOSPITAL BRITANICO": "HOS BRIT",
+      "OBSBA OBRA SOCIAL DE LA CIUDAD DE BUENOS AIRES": "OBSBA",
+      "OSOCNA ( OSPAÑA )": "OSOCNA",
+      "MC CENTRO DE DIALISIS (AV GRAL ENRIQUE MOSCONI LOMAS DEL MIRADOR)": "MC CEN DIAL",
+      "TERMINALES RIO DE LA PLATA ZONA PORTUARIA ( AV RAMON CASTILLO Y AV COMODORO PY S/N° TERMINALES , , PUERTO NUEVO)": "TERM RDLP",
+      "SERVICIO PENITENCIARIO FEDERAL": "SER PEN FED",
+      "LA JUVENIL PASTAS FACTORY (CHORROARIN / ATANASIO GIRARDOT )": "JUV PAS FACT"
+      };
+
+      // buscar coincidencia parcial
+      for (let clave in abreviaturasContrato) {
+        if (contratoFinal.includes(clave)) {
+          contratoFinal = abreviaturasContrato[clave];
+          break;
+        }
+      }
+
+      row[1] = contratoFinal;
+    }
+
+
+    // TIPO → primera letra
+    // TIPO → abreviar usando diccionario
+    if (row[2]) {
+      let tipoOriginal = row[2].toString().trim();
+      let tipoFinal = tipoOriginal;
+
+      // Diccionario de tipos
+      const diccionarioTipo = {
+        "Traslado Con Medico": "TCM",
+        "Traslado UTIM": "TUTIM",
+        "Rojo": "R",
+        "Amarillo": "A",
+        "Verde": "V"
+      };
+
+      if (diccionarioTipo[tipoOriginal]) {
+        tipoFinal = diccionarioTipo[tipoOriginal];
+      }
+
+      row[2] = tipoFinal;
+    }
+
+    // PACIENTE → solo dos palabras
+    if (row[5]) {
+      row[5] = row[5].toString().split(" ").slice(0, 2).join(" ");
+    }
+
+    // DIRECCION 1 → calle + número
+    if (row[6]) {
+      const dir1 = row[6].toString().match(/^[A-Za-zÁÉÍÓÚáéíóúñÑ. ]+ \d+/);
+      row[6] = dir1 ? dir1[0] : row[6];
+    }
+
+    // ARRIBO → no se toca
+    // PARTIDA → no se toca
+
+    // DIRECCION 2 → calle + número
+    if (row[9]) {
+      const dir2 = row[9].toString().match(/^[A-Za-zÁÉÍÓÚáéíóúñÑ. ]+ \d+/);
+      row[9] = dir2 ? dir2[0] : row[9];
+    }
+
+    destino.appendRow(row);
+  }
+}
